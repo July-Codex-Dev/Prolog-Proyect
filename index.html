@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Selección de Cursos</title>
+  <script src="https://cdn.jsdelivr.net/npm/tau-prolog/modules/core.js"></script>
+</head>
+<body>
+  <h2>Consulta de Cursos Disponibles</h2>
+
+  <label for="alumno">Alumno:</label>
+  <input type="text" id="alumno" value="alumno1">
+  <button onclick="consultar()">Consultar</button>
+
+  <h3>Resultados:</h3>
+  <pre id="salida"></pre>
+
+  <script>
+    // Crear sesión de Prolog
+    const session = pl.create();
+
+    // --- Base de conocimiento ---
+    const program = `
+      % Cursos
+      curso(programacion1).
+      curso(programacion2).
+      curso(estructuras).
+      curso(basesdedatos).
+      curso(ia).
+
+      % Seriación
+      requisito(programacion2, programacion1).
+      requisito(estructuras, programacion2).
+      requisito(basesdedatos, programacion2).
+      requisito(ia, estructuras).
+
+      % Aprobaciones
+      aprobado(alumno1, programacion1).
+      aprobado(alumno1, programacion2).
+
+      % Regla: puede cursar
+      puede_cursar(Alumno, Curso) :-
+          curso(Curso),
+          \\+ aprobado(Alumno, Curso),
+          forall(requisito(Curso, Req), aprobado(Alumno, Req)).
+    `;
+
+    session.consult(program);
+
+    // --- Función para consultar cursos disponibles ---
+    function consultar() {
+      const alumno = document.getElementById("alumno").value;
+      const salida = document.getElementById("salida");
+      salida.innerText = "";
+
+      session.query(`puede_cursar(${alumno}, Curso).`);
+      session.answers(answer => {
+        if (answer) {
+          salida.innerText += "Puede cursar: " + session.format_answer(answer) + "\n";
+        }
+      });
+    }
+  </script>
+</body>
+</html>
